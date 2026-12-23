@@ -1,0 +1,40 @@
+name: TAURIVON Windows 11
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch vcpkg
+        run: git clone https://github.com/microsoft/vcpkg.git cmake/vcpkg
+
+      - uses: ./.github/actions/setup-dependencies
+        with:
+          build-type: Release
+          artifact-name: Windows-MSVC
+          vcvars-arch: amd64
+          qt-version: 6.11.2
+
+      - name: Configure
+        run: |
+          export VCPKG_ROOT="$GITHUB_WORKSPACE/cmake/vcpkg"
+          "$VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
+          cmake --preset default -D BUILD_TESTING=OFF -D Launcher_BUILD_PLATFORM=windows -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET"
+
+      - name: Build
+        run: |
+          cmake --build build --config Release
+          cmake --install build --config Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TAURIVON-Launcher-Windows11
+          path: install/
